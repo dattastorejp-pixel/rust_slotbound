@@ -265,6 +265,54 @@ impl InputState {
     }
 }
 
+// Prefer the previous raw event position so deltas from a coalesced batch
+// sum to the actual pointer travel. last_move is only a fallback for a
+// pointer whose touch-state entry has not yet been populated.
+fn pointer_delta(
+    id: i32,
+    x: f32,
+    y: f32,
+    previous: Option<(f32, f32)>,
+    last_move: Option<(i32, f32, f32)>,
+) -> (f32, f32) {
+    let origin = previous.or_else(|| {
+        last_move.filter(|(last_id, _, _)| *last_id == id)
+            .map(|(_, px, py)| (px, py))
+    });
+    origin.map(|(px, py)| (x - px, y - py)).unwrap_or((0.0, 0.0))
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::pointer_delta;
+
+    #[test]
+    fn coalesced_deltas_sum_to_actual_pointer_travel() {
+        let mut previous = Some((0.0, 0.0));
+        let mut total_dx = 0.0;
+        let mut total_dy = 0.0;
+        for (x, y) in [(10.0, 5.0), (20.0, 10.0), (30.0, 15.0)] {
+            let (dx, dy) = pointer_delta(7, x, y, previous, Some((7, 0.0, 0.0)));
+            total_dx += dx;
+            total_dy += dy;
+            previous = Some((x, y));
+        }
+        assert_eq!((total_dx, total_dy), (30.0, 15.0));
+    }
+
+    #[test]
+    fn last_dispatched_position_is_used_only_as_fallback() {
+        assert_eq!(
+            pointer_delta(3, 8.0, 12.0, None, Some((3, 2.0, 4.0))),
+            (6.0, 8.0)
+        );
+        assert_eq!(
+            pointer_delta(3, 8.0, 12.0, None, Some((4, 2.0, 4.0))),
+            (0.0, 0.0)
+        );
+    }
+}
+
 fn dispatch(lua: &mut lua_vm::Lua, state: &mut InputState, expr: String, log: bool) {
     match lua.eval(&expr) {
         Ok(diag) => {
@@ -350,10 +398,7 @@ fn route_motion(
         // those deltas double-counts travel (10px, 20px, 30px becomes 60px).
         // The previous touch position is updated below for every raw event;
         // last_move is only a fallback if the pointer has no stored position.
-        let origin = prev.or_else(|| state.last_move
-            .filter(|(lid, _, _)| *lid == id)
-            .map(|(_, px, py)| (px, py)));
-        let (dx, dy) = origin.map(|(px, py)| (x - px, y - py)).unwrap_or((0.0, 0.0));
+        let (dx, dy) = pointer_delta(id, x, y, prev, state.last_move);
 
         if from_touch {
             match action {
