@@ -32061,6 +32061,24 @@ function love.mousepressed(arg_546_0, arg_546_1, arg_546_2)
 	end
 
 	local var_546_0, var_546_1 = toVirtual(arg_546_0, arg_546_1)
+	local var_546_2 = var_0_183()
+
+	-- The active tutorial is a modal input layer. Handle it before collection,
+	-- stone overlays, grid actions, and other early-return handlers so those
+	-- systems cannot swallow Skip/Start taps before Tutorial.mousepressed sees them.
+	if not var_546_2 and Tutorial and Tutorial.isActive and Tutorial.isActive() then
+		local var_546_3 = Tutorial.mousepressed and Tutorial.mousepressed(var_546_0, var_546_1, arg_546_2, ui) or "blocked"
+
+		if var_546_3 == "start" or var_546_3 == "skip" then
+			playButtonClickSound()
+		end
+
+		if var_546_3 == "skip" then
+			var_0_180()
+		end
+
+		return
+	end
 
 	if phase ~= "menu" and var_0_30 and var_0_30.collection and var_0_30.collection.isOpen() then
 		var_0_30.collection.mousepressed(var_546_0, var_546_1, arg_546_2)
@@ -32122,22 +32140,6 @@ function love.mousepressed(arg_546_0, arg_546_1, arg_546_2)
 
 			return
 		end
-	end
-
-	local var_546_2 = var_0_183()
-
-	if not var_546_2 and Tutorial and Tutorial.isActive and Tutorial.isActive() then
-		local var_546_3 = Tutorial.mousepressed and Tutorial.mousepressed(var_546_0, var_546_1, arg_546_2, ui) or "blocked"
-
-		if var_546_3 == "start" or var_546_3 == "skip" then
-			playButtonClickSound()
-		end
-
-		if var_546_3 == "skip" then
-			var_0_180()
-		end
-
-		return
 	end
 
 	if not var_546_2 and Tutorial and Tutorial.isPending and Tutorial.isPending() then
