@@ -62,24 +62,16 @@ cd ..\apk
 
 Output: `apk/slotbound-engine-arm64.apk` (signed v1/v2/v3).
 
-## Deploy the game tree
+## Deploy the game
 
-The APK contains only `libslotbound_engine.so`. Push the game and shim trees to
-one of the paths in `engine/src/lib.rs` (`GAME_ROOTS`, `ENGINE_LUA_ROOTS`):
+The Android APK includes the complete `game/` and `engine/lua/` trees as a
+packaged asset. On first launch, the native app streams the embedded data into
+its app-specific storage and verifies the embedded commit marker. Later launches
+reuse the extracted files; a newer APK refreshes the game and Lua trees
+automatically. Game saves remain in the separate `save/` directory.
 
-```powershell
-adb install -r -t apk\slotbound-engine-arm64.apk
-adb shell "mkdir -p /sdcard/Android/data/com.slotbound.engine/files/game"
-adb push game\. /sdcard/Android/data/com.slotbound.engine/files/game
-adb push engine\lua\. /sdcard/Android/data/com.slotbound.engine/files/lua
-adb shell am start -n com.slotbound.engine/android.app.NativeActivity
-```
-
-The complete modified tree is committed so a fresh checkout runs without
-re-extracting `Slotbound.dat`. For provenance, `tools/sbdat_extract.js`
-reconstructs the original 2,071 files from the PC distribution, and the
-`tools/patch_*.py`, `tools/fix_luck.py`, `tools/luck_preamble.lua` scripts
-re-apply the port modifications in order.
+Install the single APK normally. No separate ZIP, ADB push, or manual folder
+copy is required.
 
 ## Capture
 
