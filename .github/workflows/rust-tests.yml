@@ -1,0 +1,33 @@
+name: Rust host tests
+
+on:
+  push:
+    branches:
+      - master
+      - "codex/**"
+    paths:
+      - "engine/**"
+      - ".github/workflows/rust-tests.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/rust-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Windows x64 host tests
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run engine tests
+        working-directory: engine
+        run: cargo test --release
