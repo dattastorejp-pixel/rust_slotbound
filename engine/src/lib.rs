@@ -639,34 +639,32 @@ return 'ok'
     }
     perf_phase("jit_hack", t);
 
-    // Hang watchdog (diagnostic, gated by hangdog.on). Force interpreter mode
-    // so LuaJIT traces cannot bypass the debug instruction hook. Re-arm at
-    // every frame/input boundary through __SB_HANGDOG_ARM.
+    // Hangdog diagnostic is temporarily disabled.
+    // The previous debug-hook implementation raised a Lua error from inside
+    // the hook; the Android frame/input loop propagated that error and exited.
+    // Keep the marker harmless until a non-fatal, externally logged watchdog
+    // can be implemented and verified on-device.
     let t = Instant::now();
     match lua.eval(r#"
 do
+  __SB_HANGDOG = false
+  __SB_HANGDOG_ARM = nil
   local hd = io.open('/sdcard/Android/data/com.slotbound.engine/files/hangdog.on', 'r')
   if hd then
     hd:close()
-    if jit and jit.off then jit.off(true, true) end
-    __SB_HANGDOG_FN = function()
-      debug.sethook(__SB_HANGDOG_FN, '', 20000000)
-      error('SB_WATCHDOG fired after 20M Lua instructions: ' ..
-        debug.traceback('stuck Lua execution', 2), 2)
+    local status = io.open('/sdcard/Android/data/com.slotbound.engine/files/hangdog-status.txt', 'w')
+    if status then
+      status:write('Watchdog disabled: unsafe Lua debug-hook implementation removed.\\n')
+      status:close()
     end
-    __SB_HANGDOG_ARM = function(count)
-      debug.sethook(__SB_HANGDOG_FN, '', count or 20000000)
-    end
-    __SB_HANGDOG_ARM(500000000)
-    __SB_HANGDOG = true
   end
 end
 return 'ok'
 "#) {
-        Ok(_) => alog(LOG_INFO, "PERF hangdog install ok"),
-        Err(e) => alog(LOG_ERROR, &format!("PERF hangdog install FAILED: {e:#}")),
+        Ok(_) => alog(LOG_INFO, "PERF hangdog disabled (safe mode)"),
+        Err(e) => alog(LOG_ERROR, &format!("PERF hangdog disable FAILED: {e:#}")),
     }
-    perf_phase("hangdog", t);
+
 
     // DIAGNOSTIC (temporary): wrap text_fit.fit to capture the REAL values the
     // game uses for each option row, instead of guessing at them.
