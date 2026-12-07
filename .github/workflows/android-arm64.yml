@@ -1,0 +1,42 @@
+name: Android ARM64 build
+
+on:
+  push:
+    branches: [codex/slotbound-audit-fixes]
+    paths:
+      - "engine/**"
+      - ".github/workflows/android-arm64.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/android-arm64.yml"
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust target
+        run: rustup target add aarch64-linux-android
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Install NDK 21.4
+        run: sdkmanager "ndk;21.4.7075529"
+
+      - name: Build ARM64 NativeActivity library
+        working-directory: engine
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/21.4.7075529
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_SDK_ROOT }}/ndk/21.4.7075529/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=--target=aarch64-linux-android21"
+        run: cargo build --release --lib --target aarch64-linux-android
+
+      - name: Upload ARM64 shared library
+        uses: actions/upload-artifact@v4
+        with:
+          name: slotbound-engine-arm64
+          path: engine/target/aarch64-linux-android/release/libslotbound_engine.so
+          if-no-files-found: error
