@@ -2187,6 +2187,28 @@ mod imp {
             self.first_info.clone()
         }
 
+        /// Current native surface dimensions in physical pixels.
+        pub fn dimensions(&self) -> (i32, i32) {
+            (self.gl.width, self.gl.height)
+        }
+
+        /// Refresh the renderer's default-framebuffer viewport after Android
+        /// reports a surface resize or orientation change.
+        pub fn refresh_dimensions(&mut self) -> Option<(i32, i32)> {
+            unsafe {
+                let w = ANativeWindow_getWidth(self.window);
+                let h = ANativeWindow_getHeight(self.window);
+                if w <= 0 || h <= 0 || (w == self.gl.width && h == self.gl.height) {
+                    return None;
+                }
+                self.gl.width = w;
+                self.gl.height = h;
+                self.gl.target_w = w;
+                self.gl.target_h = h;
+                Some((w, h))
+            }
+        }
+
         pub fn draw_frame(&mut self, draws: &[DrawCommand]) {
             // Rotate the clear colour so every presented frame is a genuine
             // framebuffer write, even when the game emits no draw primitives.
