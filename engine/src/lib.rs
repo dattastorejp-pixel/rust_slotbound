@@ -886,6 +886,15 @@ fn android_main(app: AndroidApp) {
                 found.entry_valid
             ),
         );
+        if let Some(character) = &found.character {
+            alog(
+                LOG_INFO,
+                &format!(
+                    "MODS character validated id={} name={} class={} rarity={}",
+                    character.id, character.name, character.class, character.rarity
+                ),
+            );
+        }
     }
     for rejected in &mod_report.rejected {
         alog(LOG_ERROR, &format!("MODS rejected {}: {}", rejected.directory, rejected.reason));
