@@ -26,6 +26,8 @@ mod mods;
 
 use std::collections::HashMap;
 use std::ffi::CString;
+use std::io::{Read, Write};
+use std::path::Component;
 use std::os::raw::{c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -86,6 +88,95 @@ const MOD_ROOTS: &[&str] = &[
     "/storage/self/primary/Download/slotbound",
 ];
 
+
+// The APK carries the game and Lua shim in assets/slotbound-data.pak.
+// The first launch streams that pack into app-specific storage; later launches
+// reuse it when the embedded Git commit marker matches.
+fn unpack_embedded_game(app: &AndroidApp) -> anyhow::Result<(PathBuf, PathBuf)> {
+    const MAGIC: &[u8; 8] = b"SBPK1\0\0\0";
+    const VERSION_LEN: usize = 40;
+    let base = app.external_data_path().or_else(|| app.internal_data_path())
+        .ok_or_else(|| anyhow::anyhow!("Android app data directory unavailable"))?;
+    std::fs::create_dir_all(&base)?;
+    let marker = base.join(".slotbound-data-version");
+
+    let mut asset = app.asset_manager().open(CString::new("slotbound-data.pak")?.as_c_str())
+        .map_err(|e| anyhow::anyhow!("cannot open packaged game data asset: {e:?}"))?;
+    let mut magic = [0u8; 8];
+    asset.read_exact(&mut magic)?;
+    anyhow::ensure!(&magic == MAGIC, "invalid embedded game-data pack signature");
+    let mut version_bytes = [0u8; VERSION_LEN];
+    asset.read_exact(&mut version_bytes)?;
+    let version = std::str::from_utf8(&version_bytes)?.trim().to_string();
+
+    let game = base.join("game");
+    let lua = base.join("lua");
+    if marker.is_file()
+        && std::fs::read_to_string(&marker).map(|v| v.trim() == version).unwrap_or(false)
+        && game.join("main.lua").is_file()
+        && lua.join("src/data/language.lua").is_file()
+    {
+        alog(LOG_INFO, &format!("embedded data already installed: version={version}"));
+        return Ok((game, lua));
+    }
+
+    let stage = base.join(format!(".slotbound-stage-{}", std::process::id()));
+    if stage.exists() { std::fs::remove_dir_all(&stage)?; }
+    let stage_game = stage.join("game");
+    let stage_lua = stage.join("lua");
+    std::fs::create_dir_all(&stage_game)?;
+    std::fs::create_dir_all(&stage_lua)?;
+
+    let mut files = 0u64;
+    loop {
+        let mut header = [0u8; 4];
+        asset.read_exact(&mut header)?;
+        let path_len = u32::from_le_bytes(header) as usize;
+        if path_len == 0 { break; }
+        anyhow::ensure!(path_len <= 4096, "embedded data path too long: {path_len}");
+        let mut path_bytes = vec![0u8; path_len];
+        asset.read_exact(&mut path_bytes)?;
+        let relative = PathBuf::from(std::str::from_utf8(&path_bytes)?);
+        anyhow::ensure!(!relative.is_absolute()
+            && relative.components().all(|c| matches!(c, Component::Normal(_))),
+            "unsafe path in embedded game data: {}", relative.display());
+        let mut components = relative.components();
+        let top = components.next().ok_or_else(|| anyhow::anyhow!("empty embedded path"))?;
+        let rest: PathBuf = components.collect();
+        let target_root = match top.as_os_str().to_str() {
+            Some("game") => &stage_game,
+            Some("lua") => &stage_lua,
+            _ => anyhow::bail!("unexpected embedded data root: {}", relative.display()),
+        };
+        anyhow::ensure!(!rest.as_os_str().is_empty(), "embedded entry must be a file: {}", relative.display());
+        let mut size_bytes = [0u8; 8];
+        asset.read_exact(&mut size_bytes)?;
+        let mut remaining = u64::from_le_bytes(size_bytes);
+        anyhow::ensure!(remaining <= 512 * 1024 * 1024, "embedded file too large: {}", relative.display());
+        let destination = target_root.join(&rest);
+        if let Some(parent) = destination.parent() { std::fs::create_dir_all(parent)?; }
+        let mut output = std::fs::File::create(&destination)?;
+        let mut buffer = [0u8; 64 * 1024];
+        while remaining > 0 {
+            let count = remaining.min(buffer.len() as u64) as usize;
+            asset.read_exact(&mut buffer[..count])?;
+            output.write_all(&buffer[..count])?;
+            remaining -= count as u64;
+        }
+        files += 1;
+    }
+    anyhow::ensure!(stage_game.join("main.lua").is_file(), "embedded game data is missing game/main.lua");
+    anyhow::ensure!(stage_lua.join("src/data/language.lua").is_file(), "embedded data is missing lua/src/data/language.lua");
+
+    if game.exists() { std::fs::remove_dir_all(&game)?; }
+    if lua.exists() { std::fs::remove_dir_all(&lua)?; }
+    std::fs::rename(&stage_game, &game)?;
+    std::fs::rename(&stage_lua, &lua)?;
+    std::fs::remove_dir_all(&stage)?;
+    std::fs::write(&marker, format!("{version}\n"))?;
+    alog(LOG_INFO, &format!("embedded game data installed: version={version} files={files}"));
+    Ok((game, lua))
+}
 
 fn pick_dir(candidates: &[&str], marker: &str) -> Option<PathBuf> {
     for c in candidates {
@@ -750,17 +841,10 @@ return 'ok'
 fn android_main(app: AndroidApp) {
     alog(LOG_INFO, "android_main: entry");
 
-    let game_root = match pick_dir(GAME_ROOTS, "main.lua") {
-        Some(p) => p,
-        None => {
-            alog(LOG_ERROR, "game tree not found in any candidate root; cannot boot");
-            return;
-        }
-    };
-    let lua_root = match pick_dir(ENGINE_LUA_ROOTS, "src/data/language.lua") {
-        Some(p) => p,
-        None => {
-            alog(LOG_ERROR, "engine Lua shim not found in any candidate root; cannot boot");
+    let (game_root, lua_root) = match unpack_embedded_game(&app) {
+        Ok(roots) => roots,
+        Err(e) => {
+            alog(LOG_ERROR, &format!("embedded game-data install failed: {e:#}"));
             return;
         }
     };
