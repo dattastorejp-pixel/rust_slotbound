@@ -174,7 +174,16 @@ fn install_input_dispatcher(lua: &mut lua_vm::Lua) -> anyhow::Result<()> {
 -- call getPosition() instead of using mousepressed(x,y) still see the tap.
 __SB_MOUSE_X, __SB_MOUSE_Y = 0, 0
 __SB_MOUSE_DOWN = {}
+__SB_TOUCHES = {}
 love.mouse.getPosition = function() return __SB_MOUSE_X, __SB_MOUSE_Y end
+-- LÖVE returns the active touch IDs, not coordinates. Keep this in sync
+-- with the Android pointer lifecycle so code polling getTouches() sees the
+-- same active contacts as the touch callbacks.
+love.touch.getTouches = function()
+  local ids = {}
+  for id in pairs(__SB_TOUCHES) do ids[#ids + 1] = id end
+  return ids
+end
 love.mouse.getX = function() return __SB_MOUSE_X end
 love.mouse.getY = function() return __SB_MOUSE_Y end
 love.mouse.isDown = function(b) return __SB_MOUSE_DOWN[b or 1] == true end
@@ -184,6 +193,7 @@ function __sb_input(kind, a, b, c, d, e)
   local diag = ''
   if kind == 'tpress' then
     __SB_MOUSE_X, __SB_MOUSE_Y = b, c
+    __SB_TOUCHES[a] = true
     if love.touchpressed then love.touchpressed(a, b, c) end
   elseif kind == 'tmove' then
     __SB_MOUSE_X, __SB_MOUSE_Y = b, c
@@ -195,6 +205,7 @@ function __sb_input(kind, a, b, c, d, e)
     if love.touchmoved then love.touchmoved(a, b, c, d, e) end
     if love.mousemoved then love.mousemoved(b, c, d, e, true) end
   elseif kind == 'trelease' then
+    __SB_TOUCHES[a] = nil
     if love.touchreleased then love.touchreleased(a, b, c) end
   elseif kind == 'mpress' then
     __SB_MOUSE_X, __SB_MOUSE_Y = a, b
