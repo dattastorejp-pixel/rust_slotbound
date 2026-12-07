@@ -8,6 +8,7 @@ on:
       - "engine/**"
       - "game/**"
       - "apk/**"
+      - "tools/package_android_data.py"
       - ".github/workflows/android-arm64.yml"
   pull_request:
     paths:
