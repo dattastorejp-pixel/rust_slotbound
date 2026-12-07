@@ -29,8 +29,10 @@ def main():
         out.write(version)
         for name, path in files:
             size = path.stat().st_size
-            out.write(struct.pack("<IQ", len(name), size))
+            # Match unpack_embedded_game(): path length, path bytes, then file size.
+            out.write(struct.pack("<I", len(name)))
             out.write(name)
+            out.write(struct.pack("<Q", size))
             with path.open("rb") as src:
                 while chunk := src.read(1024 * 1024):
                     out.write(chunk)
