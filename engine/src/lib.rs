@@ -345,11 +345,14 @@ fn route_motion(
         let from_touch = source == Source::Touchscreen || source == Source::Touchpad
             || source == Source::Stylus || (!source.is_button_class() && !source.is_joystick_class());
         let prev = state.touches.get(&id).copied();
-        // Accumulate against the last DISPATCHED position so coalescing many
-        // raw events does not amplify travel/dx used by the game's handlers.
-        let origin = state.last_move.filter(|(lid, _, _)| *lid == id)
-            .map(|(_, px, py)| (px, py))
-            .or(prev);
+        // Accumulate each raw delta from the PREVIOUS raw pointer position.
+        // Using last_move for every event in a coalesced batch and then adding
+        // those deltas double-counts travel (10px, 20px, 30px becomes 60px).
+        // The previous touch position is updated below for every raw event;
+        // last_move is only a fallback if the pointer has no stored position.
+        let origin = prev.or_else(|| state.last_move
+            .filter(|(lid, _, _)| *lid == id)
+            .map(|(_, px, py)| (px, py)));
         let (dx, dy) = origin.map(|(px, py)| (x - px, y - py)).unwrap_or((0.0, 0.0));
 
         if from_touch {
