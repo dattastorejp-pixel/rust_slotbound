@@ -1,14 +1,19 @@
-name: Android ARM64 build
+name: Android ARM64 APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [codex/slotbound-audit-fixes]
     paths:
       - "engine/**"
+      - "game/**"
+      - "apk/**"
       - ".github/workflows/android-arm64.yml"
   pull_request:
     paths:
       - "engine/**"
+      - "game/**"
+      - "apk/**"
       - ".github/workflows/android-arm64.yml"
 
 jobs:
@@ -21,10 +26,10 @@ jobs:
       - name: Install Rust target
         run: rustup target add aarch64-linux-android
 
-      - name: Install Android NDK
+      - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools "platforms;android-34" "build-tools;35.0.0"
       - name: Install NDK 21.4
         run: sdkmanager "ndk;21.4.7075529"
 
@@ -37,9 +42,57 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=--target=aarch64-linux-android21"
           cargo build --release --lib --target aarch64-linux-android
 
-      - name: Upload ARM64 shared library
+      - name: Package and sign installable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME}"
+          BT="${SDK}/build-tools/35.0.0"
+          TMP="${RUNNER_TEMP}/slotbound-apk"
+          mkdir -p "${TMP}/lib/arm64-v8a"
+          "${BT}/aapt2" link --manifest apk/AndroidManifest.xml \
+            -I "${SDK}/platforms/android-34/android.jar" \
+            -o "${TMP}/unsigned.apk" --min-sdk-version 21 \
+            --target-sdk-version 34 --version-code 1 --version-name 0.1.0
+          cp engine/target/aarch64-linux-android/release/libslotbound_engine.so \
+            "${TMP}/lib/arm64-v8a/libslotbound_engine.so"
+          (cd "${TMP}" && zip -0 -q -r withlib.apk lib)
+          "${BT}/zipalign" -f -p 4 "${TMP}/withlib.apk" "${TMP}/aligned.apk"
+          keytool -genkeypair -noprompt -keystore "${TMP}/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          "${BT}/apksigner" sign --ks "${TMP}/debug.keystore" \
+            --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out apk/slotbound-engine-arm64.apk "${TMP}/aligned.apk"
+          "${BT}/apksigner" verify --verbose apk/slotbound-engine-arm64.apk
+          "${BT}/aapt2" dump badging apk/slotbound-engine-arm64.apk | head -n 8
+          sha256sum apk/slotbound-engine-arm64.apk
+
+      - name: Package game and Lua data payload
+        run: |
+          zip -qr slotbound-game-data.zip game engine/lua
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: slotbound-android-apk
+          path: apk/slotbound-engine-arm64.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload game data required by the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: slotbound-game-data
+          path: slotbound-game-data.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload raw ARM64 library
         uses: actions/upload-artifact@v4
         with:
           name: slotbound-engine-arm64
           path: engine/target/aarch64-linux-android/release/libslotbound_engine.so
           if-no-files-found: error
+          retention-days: 30
