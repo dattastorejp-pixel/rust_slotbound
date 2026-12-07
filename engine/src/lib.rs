@@ -924,7 +924,17 @@ fn android_main(app: AndroidApp) {
                         perf_parse_ns = 0;
                         perf_gl_ns = 0;
                         perf_frames = 0;
+                        let (surface_w, surface_h) = r.dimensions();
                         renderer = Some(r);
+                        if let Err(e) = lua.eval(&format!(
+                            "__SB_WIDTH={surface_w}; __SB_HEIGHT={surface_h}; if love.resize then love.resize({surface_w},{surface_h}) end; return 'ok'"
+                        )) {
+                            alog(LOG_ERROR, &format!("LÖVE initial surface resize FAILED: {e:#}"));
+                        } else {
+                            alog(LOG_INFO, &format!(
+                                "LÖVE logical dimensions set from Android surface: {surface_w}x{surface_h}"
+                            ));
+                        }
                     }
                     Err(e) => alog(LOG_ERROR, &format!("EGL window surface FAILED: {e:#}")),
                 }
@@ -934,7 +944,25 @@ fn android_main(app: AndroidApp) {
         if renderer.is_none() {
             continue;
         }
-        let _ = redraw; // redraw events are covered by the unconditional frame loop.
+
+        // Android can resize the NativeWindow after creation (for example on
+        // orientation or system-bar changes). Keep LÖVE's logical dimensions,
+        // layout scaling, and raw MotionEvent coordinates in the same space.
+        if redraw {
+            if let Some((surface_w, surface_h)) =
+                renderer.as_mut().and_then(|r| r.refresh_dimensions())
+            {
+                if let Err(e) = lua.eval(&format!(
+                    "__SB_WIDTH={surface_w}; __SB_HEIGHT={surface_h}; if love.resize then love.resize({surface_w},{surface_h}) end; return 'ok'"
+                )) {
+                    alog(LOG_ERROR, &format!("LÖVE surface resize FAILED: {e:#}"));
+                } else {
+                    alog(LOG_INFO, &format!(
+                        "LÖVE logical dimensions updated: {surface_w}x{surface_h}"
+                    ));
+                }
+            }
+        }
 
         let now = Instant::now();
 
