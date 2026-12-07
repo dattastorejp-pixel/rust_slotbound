@@ -235,10 +235,15 @@ local function no() return false end
 local function empty() return {} end
 local function noop() end
 
--- Deterministic engine facts. The real engine overrides these with its own values.
-love.graphics.getWidth = function() return 2880 end
-love.graphics.getHeight = function() return 1800 end
-love.graphics.getDimensions = function() return 2880, 1800 end
+-- Logical window dimensions start with a safe boot fallback, then the
+-- Android renderer replaces them with the actual ANativeWindow surface size.
+-- Keeping these values shared avoids layout/hit-test coordinates disagreeing
+-- with the surface that receives raw Android MotionEvent pixels.
+__SB_WIDTH = tonumber(__SB_WIDTH) or 2880
+__SB_HEIGHT = tonumber(__SB_HEIGHT) or 1800
+love.graphics.getWidth = function() return __SB_WIDTH end
+love.graphics.getHeight = function() return __SB_HEIGHT end
+love.graphics.getDimensions = function() return __SB_WIDTH, __SB_HEIGHT end
 love.graphics.getDPIScale = function() return 1 end
 -- LÖVE getColor() returns the four components of the current colour. The game
 -- alpha-modulates it for fades - flow.lua:8139 fadePlate does
@@ -280,12 +285,12 @@ love.graphics.newShader = engine_obj
 love.graphics.newQuad = engine_obj
 
 love.window.getMode = function()
-  return 2880, 1800, { fullscreen = true, vsync = 1, borderless = true,
+  return __SB_WIDTH, __SB_HEIGHT, { fullscreen = true, vsync = 1, borderless = true,
     resizable = false, highdpi = true, usedpiscale = false, msaa = 0,
     stencil = false, refreshrate = 120, x = 0, y = 0 }
 end
-love.window.getDesktopDimensions = function() return 2880, 1800 end
-love.window.getDimensions = function() return 2880, 1800 end
+love.window.getDesktopDimensions = function() return __SB_WIDTH, __SB_HEIGHT end
+love.window.getDimensions = function() return __SB_WIDTH, __SB_HEIGHT end
 love.window.getVSync = function() return 1 end
 love.window.getFullscreen = function() return true end
 love.window.hasFocus = function() return true end
