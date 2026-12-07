@@ -23,6 +23,8 @@ jobs:
 
       - name: Install Android NDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install NDK 21.4
         run: sdkmanager "ndk;21.4.7075529"
 
