@@ -59,6 +59,7 @@ jobs:
           cp engine/target/aarch64-linux-android/release/libslotbound_engine.so \
             "${TMP}/lib/arm64-v8a/libslotbound_engine.so"
           mkdir -p "${TMP}/assets"
+          # Stream the complete game/Lua payload into a single APK asset.
           python3 tools/package_android_data.py --output "${TMP}/assets/slotbound-data.pak" --version "${GITHUB_SHA}"
           (cd "${TMP}" && zip -0 -q -r withlib.apk lib assets)
           "${BT}/zipalign" -f -p 4 "${TMP}/withlib.apk" "${TMP}/aligned.apk"
