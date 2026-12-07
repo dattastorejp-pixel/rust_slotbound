@@ -639,29 +639,25 @@ return 'ok'
     }
     perf_phase("jit_hack", t);
 
-    // Hang watchdog (diagnostic, gated by hangdog.on): with the game running
-    // in the INTERPRETER (no_jit_hack.on present), a count hook fires every
-    // 50M instructions and raises an error carrying a full traceback. A true
-    // infinite loop in game Lua therefore breaks out after ~1-2 s and the
-    // existing error paths log the exact function/line, instead of the main
-    // thread spinning in a JIT trace until Android ANR-kills the process.
+    // Hang watchdog (diagnostic, gated by hangdog.on). Force interpreter mode
+    // so LuaJIT traces cannot bypass the debug instruction hook. Re-arm at
+    // every frame/input boundary through __SB_HANGDOG_ARM.
     let t = Instant::now();
     match lua.eval(r#"
 do
   local hd = io.open('/sdcard/Android/data/com.slotbound.engine/files/hangdog.on', 'r')
   if hd then
     hd:close()
+    if jit and jit.off then jit.off(true, true) end
     __SB_HANGDOG_FN = function()
-      -- re-arm so a pcall that swallows this error and keeps looping
-      -- re-fires with the same traceback
       debug.sethook(__SB_HANGDOG_FN, '', 20000000)
-      error('SB_WATCHDOG ' .. debug.traceback('fired after 100M VM instructions since last frame/event boundary', 2), 2)
+      error('SB_WATCHDOG fired after 20M Lua instructions: ' ..
+        debug.traceback('stuck Lua execution', 2), 2)
     end
-    -- Boot budget: love.load legitimately runs hundreds of millions of VM
-    -- instructions (asset pipeline). Per-frame/per-event budget (100M, re-armed
-    -- at every boundary) is ~50-100ms of pure compute - interpreter speed ~30M instr/s -> fires ~0.7s into a stuck handler; far above any real
-    -- handler, far below Android's 5s input-dispatch ANR.
-    debug.sethook(__SB_HANGDOG_FN, '', 50000000000)
+    __SB_HANGDOG_ARM = function(count)
+      debug.sethook(__SB_HANGDOG_FN, '', count or 20000000)
+    end
+    __SB_HANGDOG_ARM(500000000)
     __SB_HANGDOG = true
   end
 end
