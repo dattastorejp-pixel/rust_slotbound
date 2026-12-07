@@ -21,6 +21,8 @@ mod render;
 mod audio;
 #[path = "rng.rs"]
 mod rng;
+#[path = "mods.rs"]
+mod mods;
 
 use std::collections::HashMap;
 use std::ffi::CString;
@@ -75,6 +77,15 @@ const ENGINE_LUA_ROOTS: &[&str] = &[
     "/data/local/tmp/slotbound_engine/lua",
     "/sdcard/slotbound_engine/lua",
 ];
+
+// Shared-storage mod folder. Android 11+ requires the user to grant the
+// MANAGE_EXTERNAL_STORAGE special access declared in AndroidManifest.xml.
+const MOD_ROOTS: &[&str] = &[
+    "/storage/emulated/0/Download/slotbound",
+    "/sdcard/Download/slotbound",
+    "/storage/self/primary/Download/slotbound",
+];
+
 
 fn pick_dir(candidates: &[&str], marker: &str) -> Option<PathBuf> {
     for c in candidates {
@@ -702,6 +713,49 @@ fn android_main(app: AndroidApp) {
         LOG_INFO,
         &format!("roots: game={} engine_lua={}", game_root.display(), lua_root.display()),
     );
+
+    // Discover unpacked mods before boot. Discovery is read-only: no mod Lua
+    // is executed and no original game files are changed in this milestone.
+    let mod_root = MOD_ROOTS.iter()
+        .map(PathBuf::from)
+        .find(|p| p.is_dir())
+        .unwrap_or_else(|| PathBuf::from(MOD_ROOTS[0]));
+    let mod_report = mods::scan_mods(&mod_root);
+    alog(
+        LOG_INFO,
+        &format!(
+            "MODS scan root={} accessible={} discovered={} rejected={}",
+            mod_report.root,
+            mod_report.root_exists,
+            mod_report.discovered.len(),
+            mod_report.rejected.len()
+        ),
+    );
+    for found in &mod_report.discovered {
+        alog(
+            LOG_INFO,
+            &format!(
+                "MODS discovered id={} name={} version={} enabled={} entry_valid={}",
+                found.manifest.id,
+                found.manifest.name,
+                found.manifest.version,
+                found.manifest.enabled,
+                found.entry_valid
+            ),
+        );
+    }
+    for rejected in &mod_report.rejected {
+        alog(LOG_ERROR, &format!("MODS rejected {}: {}", rejected.directory, rejected.reason));
+    }
+    let report_dir = PathBuf::from("/sdcard/Android/data/com.slotbound.engine/files/mods");
+    if let Err(e) = std::fs::create_dir_all(&report_dir) {
+        alog(LOG_ERROR, &format!("MODS cannot create report directory: {e}"));
+    } else if let Err(e) = std::fs::write(
+        report_dir.join("scan-report.json"),
+        serde_json::to_vec_pretty(&mod_report).unwrap_or_default(),
+    ) {
+        alog(LOG_ERROR, &format!("MODS cannot write scan report: {e}"));
+    }
 
     let t0 = Instant::now();
     let mut lua = match boot(&game_root) {
