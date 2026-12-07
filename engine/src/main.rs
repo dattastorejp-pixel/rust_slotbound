@@ -8,6 +8,8 @@ mod love_api;
 #[path = "rng.rs"]
 mod rng;
 mod render;
+#[path = "mods.rs"]
+mod mods;
 
 use std::path::PathBuf;
 
