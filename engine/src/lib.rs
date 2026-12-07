@@ -101,7 +101,7 @@ fn unpack_embedded_game(app: &AndroidApp) -> anyhow::Result<(PathBuf, PathBuf)> 
     let marker = base.join(".slotbound-data-version");
 
     let mut asset = app.asset_manager().open(CString::new("slotbound-data.pak")?.as_c_str())
-        .map_err(|e| anyhow::anyhow!("cannot open packaged game data asset: {e:?}"))?;
+        .ok_or_else(|| anyhow::anyhow!("cannot open packaged game data asset: slotbound-data.pak missing from APK"))?;
     let mut magic = [0u8; 8];
     asset.read_exact(&mut magic)?;
     anyhow::ensure!(&magic == MAGIC, "invalid embedded game-data pack signature");
