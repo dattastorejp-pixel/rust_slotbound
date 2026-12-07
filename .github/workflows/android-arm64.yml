@@ -57,7 +57,9 @@ jobs:
           cp "${TMP}/unsigned.apk" "${TMP}/withlib.apk"
           cp engine/target/aarch64-linux-android/release/libslotbound_engine.so \
             "${TMP}/lib/arm64-v8a/libslotbound_engine.so"
-          (cd "${TMP}" && zip -0 -q -r withlib.apk lib)
+          mkdir -p "${TMP}/assets"
+          python3 tools/package_android_data.py --output "${TMP}/assets/slotbound-data.pak" --version "${GITHUB_SHA}"
+          (cd "${TMP}" && zip -0 -q -r withlib.apk lib assets)
           "${BT}/zipalign" -f -p 4 "${TMP}/withlib.apk" "${TMP}/aligned.apk"
           keytool -genkeypair -noprompt -keystore "${TMP}/debug.keystore" \
             -storepass android -keypass android -alias androiddebugkey \
@@ -70,23 +72,11 @@ jobs:
           "${BT}/aapt2" dump badging apk/slotbound-engine-arm64.apk | head -n 8
           sha256sum apk/slotbound-engine-arm64.apk
 
-      - name: Package game and Lua data payload
-        run: |
-          zip -qr slotbound-game-data.zip game engine/lua
-
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: slotbound-android-apk
           path: apk/slotbound-engine-arm64.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload game data required by the APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: slotbound-game-data
-          path: slotbound-game-data.zip
           if-no-files-found: error
           retention-days: 30
 
