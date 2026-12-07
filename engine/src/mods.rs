@@ -58,7 +58,7 @@ fn valid_id(id: &str) -> bool {
 }
 
 fn safe_relative_path(value: &str) -> bool {
-    if value.is_empty() || value.len() > 240 || value.contains('\') {
+    if value.is_empty() || value.len() > 240 || value.contains('\\') {
         return false;
     }
     let path = Path::new(value);
