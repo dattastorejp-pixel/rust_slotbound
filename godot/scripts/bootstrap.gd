@@ -34,6 +34,30 @@ func _ready() -> void:
 	_build_main_menu()
 
 
+func _input(event: InputEvent) -> void:
+	# TextureButtons opt out of GUI hit-testing and use one explicit tap path.
+	# This avoids touch/mouse emulation dispatching the same action twice.
+	if event is InputEventScreenTouch and not event.pressed:
+		if _dispatch_texture_button_tap(event.position):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if _dispatch_texture_button_tap(event.position):
+			get_viewport().set_input_as_handled()
+
+
+func _dispatch_texture_button_tap(viewport_position: Vector2) -> bool:
+	if not is_instance_valid(screen_root):
+		return false
+	var local_position := screen_root.make_canvas_position_local(viewport_position)
+	for child in screen_root.get_children():
+		if child is TextureButton and child.visible:
+			var hit_rect := Rect2(child.position, child.size)
+			if hit_rect.has_point(local_position):
+				child.pressed.emit()
+				return true
+	return false
+
+
 func _clear_screen() -> void:
 	if is_instance_valid(screen_root):
 		remove_child(screen_root)
@@ -126,6 +150,9 @@ func _make_panel_button(node_name: String, label_texture: Texture2D, at: Vector2
 	button.position = at
 	button.size = dimensions
 	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Route taps through the root input handler on Android; TextureButton GUI hit-testing
+	# can be unreliable after canvas scaling on some device aspect ratios.
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.pressed.connect(callback)
 	screen_root.add_child(button)
 

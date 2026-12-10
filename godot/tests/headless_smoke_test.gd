@@ -37,7 +37,11 @@ func _run() -> void:
 		quit(1)
 		return
 
-	instance.get_node("Screen/PlayButton").emit_signal("pressed")
+	# Exercise the same coordinate-based tap route used by Android touch.
+	var play_tap := InputEventScreenTouch.new()
+	play_tap.position = Vector2(1014, 354)
+	play_tap.pressed = false
+	instance.call("_input", play_tap)
 	await process_frame
 	if instance.get("current_screen") != "machine_select" or instance.get_node_or_null("Screen/MachineNudgeButton") == null:
 		push_error("Play did not open machine selection.")
