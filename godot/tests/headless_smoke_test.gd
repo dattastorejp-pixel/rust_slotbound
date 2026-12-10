@@ -55,8 +55,8 @@ func _run() -> void:
 
 	instance.get_node("Screen/CampaignButton").emit_signal("pressed")
 	await process_frame
-	if instance.get("current_screen") != "mode_selected" or not str(instance.get_node("Screen/Status").get("text")).contains("CAMPAIGN selected"):
-		push_error("Campaign selection did not update the status.")
+	if instance.get("current_screen") != "battlefield_preview" or instance.get_node_or_null("Screen/SlotCabinet") == null or instance.get_node_or_null("Screen/UnitDragController") == null:
+		push_error("Campaign selection did not load the battlefield shell and drag controller.")
 		instance.queue_free()
 		quit(1)
 		return

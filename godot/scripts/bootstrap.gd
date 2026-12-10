@@ -17,6 +17,7 @@ const SLOT_LEFT: Texture2D = preload("res://assets/battlefield/slot_left.png")
 const SLOT_ROPE: Texture2D = preload("res://assets/battlefield/slot_rope.png")
 const SLOT_SHADOW: Texture2D = preload("res://assets/battlefield/slot_shadow.png")
 const WAVE_COUNTER: Texture2D = preload("res://assets/battlefield/wave_counter.png")
+const DRAG_CONTROLLER_SCRIPT: Script = preload("res://scripts/unit_drag_controller.gd")
 const STONE_SLOT: Texture2D = preload("res://assets/mainmenu/stoneslot.png")
 const MACHINE_NUDGE: Texture2D = preload("res://assets/mainmenu/card_nudge.png")
 const MACHINE_BLAST: Texture2D = preload("res://assets/mainmenu/card_blast.png")
@@ -224,13 +225,39 @@ func _build_mode_select() -> void:
 
 
 func _select_campaign() -> void:
-	current_screen = "mode_selected"
-	_add_status("CAMPAIGN selected — battle scene is the next implementation step.")
+	_build_battlefield_preview("CAMPAIGN")
 
 
 func _select_endless() -> void:
-	current_screen = "mode_selected"
-	_add_status("ENDLESS selected — battle scene is the next implementation step.")
+	_build_battlefield_preview("ENDLESS")
+
+
+func _build_battlefield_preview(mode_name: String) -> void:
+	current_screen = "battlefield_preview"
+	_clear_screen()
+	_add_fullscreen_layer("GameBackground", GAME_BACKGROUND)
+	_add_fullscreen_layer("PaperPanel", PAPER_PANEL)
+	_add_fullscreen_layer("SlotCabinet", SLOT_MACHINE)
+	_add_fullscreen_layer("SlotRope", SLOT_ROPE)
+	_add_fullscreen_layer("SlotLeftOverlay", SLOT_LEFT)
+	_add_fullscreen_layer("SlotShadow", SLOT_SHADOW)
+	_add_fullscreen_layer("PaperPanelFront", PAPER_PANEL_FRONT)
+	_add_fullscreen_layer("WaveCounterArt", WAVE_COUNTER)
+
+	var drag_controller := Node.new()
+	drag_controller.name = "UnitDragController"
+	drag_controller.set_script(DRAG_CONTROLLER_SCRIPT)
+	screen_root.add_child(drag_controller)
+
+	var back := Button.new()
+	back.name = "BackToModesButton"
+	back.text = "‹  BACK"
+	back.position = Vector2(24, 18)
+	back.size = Vector2(144, 54)
+	back.add_theme_font_size_override("font_size", 20)
+	back.pressed.connect(_build_mode_select)
+	screen_root.add_child(back)
+	_add_status("%s — original battlefield artwork loaded; gameplay systems are not wired yet." % mode_name)
 
 
 func _show_options() -> void:
