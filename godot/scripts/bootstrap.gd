@@ -9,6 +9,14 @@ const MENU_PANEL: Texture2D = preload("res://assets/mainmenu/menubuttonbackgroun
 const PLAY_LABEL: Texture2D = preload("res://assets/mainmenu/playbutton.png")
 const OPTIONS_LABEL: Texture2D = preload("res://assets/mainmenu/optionbutton.png")
 const QUIT_LABEL: Texture2D = preload("res://assets/mainmenu/quitbutton.png")
+const GAME_BACKGROUND: Texture2D = preload("res://assets/battlefield/main_background.png")
+const PAPER_PANEL: Texture2D = preload("res://assets/battlefield/paper_panel.png")
+const PAPER_PANEL_FRONT: Texture2D = preload("res://assets/battlefield/paper_panel_front.png")
+const SLOT_MACHINE: Texture2D = preload("res://assets/battlefield/slot_machine.png")
+const SLOT_LEFT: Texture2D = preload("res://assets/battlefield/slot_left.png")
+const SLOT_ROPE: Texture2D = preload("res://assets/battlefield/slot_rope.png")
+const SLOT_SHADOW: Texture2D = preload("res://assets/battlefield/slot_shadow.png")
+const WAVE_COUNTER: Texture2D = preload("res://assets/battlefield/wave_counter.png")
 const STONE_SLOT: Texture2D = preload("res://assets/mainmenu/stoneslot.png")
 const MACHINE_NUDGE: Texture2D = preload("res://assets/mainmenu/card_nudge.png")
 const MACHINE_BLAST: Texture2D = preload("res://assets/mainmenu/card_blast.png")
@@ -61,7 +69,7 @@ func _add_logo() -> void:
 	screen_root.add_child(logo)
 
 
-func _add_title(value: String, y: float = 28.0) -> void:
+func _add_fullscreen_layer(node_name: String, texture: Texture2D) -> void:\n\tvar layer := TextureRect.new()\n\tlayer.name = node_name\n\tlayer.texture = texture\n\tlayer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)\n\tlayer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE\n\tlayer.stretch_mode = TextureRect.STRETCH_SCALE\n\tlayer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\tlayer.mouse_filter = Control.MOUSE_FILTER_IGNORE\n\tscreen_root.add_child(layer)\n\n\nfunc _add_title(value: String, y: float = 28.0) -> void:
 	var title := Label.new()
 	title.name = "ScreenTitle"
 	title.text = value
