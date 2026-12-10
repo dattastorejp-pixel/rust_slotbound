@@ -69,7 +69,19 @@ func _add_logo() -> void:
 	screen_root.add_child(logo)
 
 
-func _add_fullscreen_layer(node_name: String, texture: Texture2D) -> void:\n\tvar layer := TextureRect.new()\n\tlayer.name = node_name\n\tlayer.texture = texture\n\tlayer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)\n\tlayer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE\n\tlayer.stretch_mode = TextureRect.STRETCH_SCALE\n\tlayer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST\n\tlayer.mouse_filter = Control.MOUSE_FILTER_IGNORE\n\tscreen_root.add_child(layer)\n\n\nfunc _add_title(value: String, y: float = 28.0) -> void:
+func _add_fullscreen_layer(node_name: String, texture: Texture2D) -> void:
+	var layer := TextureRect.new()
+	layer.name = node_name
+	layer.texture = texture
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	layer.stretch_mode = TextureRect.STRETCH_SCALE
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen_root.add_child(layer)
+
+
+func _add_title(value: String, y: float = 28.0) -> void:
 	var title := Label.new()
 	title.name = "ScreenTitle"
 	title.text = value
