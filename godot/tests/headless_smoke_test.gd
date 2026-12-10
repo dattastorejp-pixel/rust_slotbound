@@ -1,7 +1,7 @@
 extends SceneTree
 
-## Minimal CI-friendly smoke test for the Godot project.
-## Run after the editor import/validation pass:
+## Exercises the initial menu flow without opening a graphical window.
+## Run after project import:
 ## godot --headless --path godot --script res://tests/headless_smoke_test.gd
 
 func _initialize() -> void:
@@ -25,12 +25,42 @@ func _run() -> void:
 	root.add_child(instance)
 	await process_frame
 
-	if instance.get_node_or_null("Status") == null:
-		push_error("Bootstrap scene is missing its Status label.")
+	if instance.get_node_or_null("Screen/PlayButton") == null:
+		push_error("Main menu did not create its Play button.")
+		instance.queue_free()
+		quit(1)
+		return
+
+	if instance.current_screen != "main":
+		push_error("Initial screen state should be main.")
+		instance.queue_free()
+		quit(1)
+		return
+
+	instance.get_node("Screen/PlayButton").pressed.emit()
+	await process_frame
+	if instance.current_screen != "machine_select" or instance.get_node_or_null("Screen/MachineNudgeButton") == null:
+		push_error("Play did not open machine selection.")
+		instance.queue_free()
+		quit(1)
+		return
+
+	instance.get_node("Screen/MachineNudgeButton").pressed.emit()
+	await process_frame
+	if instance.current_screen != "mode_select" or instance.get_node_or_null("Screen/CampaignButton") == null:
+		push_error("Machine selection did not open mode selection.")
+		instance.queue_free()
+		quit(1)
+		return
+
+	instance.get_node("Screen/CampaignButton").pressed.emit()
+	await process_frame
+	if instance.current_screen != "mode_selected" or not instance.get_node("Screen/Status").text.contains("CAMPAIGN selected"):
+		push_error("Campaign selection did not update the status.")
 		instance.queue_free()
 		quit(1)
 		return
 
 	instance.queue_free()
-	print("PASS: bootstrap scene loaded, instantiated, and exposed its Status label.")
+	print("PASS: main menu loads and Play -> Machine -> Campaign navigation works.")
 	quit(0)
