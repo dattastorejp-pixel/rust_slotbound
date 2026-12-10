@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _clear_screen() -> void:
 	if is_instance_valid(screen_root):
+		remove_child(screen_root)
 		screen_root.queue_free()
 	screen_root = Control.new()
 	screen_root.name = "Screen"
