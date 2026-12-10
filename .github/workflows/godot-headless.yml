@@ -1,0 +1,49 @@
+name: Godot headless checks
+
+on:
+  push:
+    branches:
+      - godot-rebuild
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-headless.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-headless.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-headless-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headless:
+    name: Godot 4 headless validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Show Godot version
+        run: godot --version
+
+      - name: Import and validate project
+        run: godot --headless --editor --path godot --quit
+
+      - name: Run headless smoke test
+        run: godot --headless --path godot --script res://tests/headless_smoke_test.gd
