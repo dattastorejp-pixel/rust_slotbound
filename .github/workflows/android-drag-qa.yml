@@ -1,6 +1,12 @@
 name: Android drag QA APK
 
 on:
+  push:
+    branches:
+      - godot-rebuild
+    paths:
+      - "godot/**"
+      - ".github/workflows/android-drag-qa.yml"
   workflow_dispatch:
 
 permissions:
