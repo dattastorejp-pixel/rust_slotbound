@@ -50,3 +50,6 @@ jobs:
 
       - name: Run unit drag regression test
         run: godot --headless --path godot --script res://tests/unit_drag_controller_test.gd
+
+      - name: Run drag input QA scene test
+        run: godot --headless --path godot --script res://tests/drag_input_scene_test.gd

@@ -257,6 +257,13 @@ func _build_battlefield_preview(mode_name: String) -> void:
 	back.add_theme_font_size_override("font_size", 20)
 	back.pressed.connect(_build_mode_select)
 	screen_root.add_child(back)
+	var drag_test := Button.new()
+	drag_test.name = "DragInputTestButton"
+	drag_test.text = "DRAG INPUT TEST"
+	drag_test.position = Vector2(1000, 610)
+	drag_test.size = Vector2(240, 52)
+	drag_test.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/drag_input_test.tscn"))
+	screen_root.add_child(drag_test)
 	_add_status("%s — original battlefield artwork loaded; gameplay systems are not wired yet." % mode_name)
 
 
