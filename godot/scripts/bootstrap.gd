@@ -78,6 +78,9 @@ func _add_title(value: String, y: float = 28.0) -> void:
 
 
 func _add_status(value: String = " ") -> void:
+	if is_instance_valid(status_label):
+		status_label.text = value
+		return
 	status_label = Label.new()
 	status_label.name = "Status"
 	status_label.text = value
