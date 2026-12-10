@@ -1,10 +1,8 @@
 # Headless Godot workflow
 
-Use Godot 4's command-line runner for routine project validation. No editor
-window or graphical desktop is needed for these checks.
+Use Godot 4's command-line runner for routine project validation. No editor window or graphical desktop is needed for these checks.
 
-Run commands from the repository root. Replace `godot` with the actual
-Godot executable name/path on the machine.
+Run commands from the repository root. Replace `godot` with the actual Godot executable name/path on the machine.
 
 ## 1. Import resources and validate the project
 
@@ -12,42 +10,25 @@ Godot executable name/path on the machine.
 godot --headless --editor --path godot --quit
 ```
 
-This performs the editor's headless project scan/import pass. Review the exit
-code and output for parse, resource, and import errors.
-
-## 2. Run the bootstrap smoke test
+## 2. Run the automated tests
 
 ```sh
 godot --headless --path godot --script res://tests/headless_smoke_test.gd
+godot --headless --path godot --script res://tests/unit_drag_controller_test.gd
+godot --headless --path godot --script res://tests/drag_input_scene_test.gd
 ```
 
-The test loads and instantiates the bootstrap scene, then checks that its
-expected status label exists. It exits with code 0 on success and non-zero on
-failure.
+The tests cover menu navigation, touch-versus-mouse input filtering, one-shot drag release, cancellation cleanup, and the Drag Input Test scene's drop delivery. The drag QA scene intentionally does not merge units.
 
-## 3. Run both checks in sequence
+## 3. Android device QA APK
 
-```sh
-godot --headless --editor --path godot --quit && godot --headless --path godot --script res://tests/headless_smoke_test.gd
-```
-
-## What headless tests can cover
-
-- GDScript parsing and resource loading.
-- Scene instantiation and node structure.
-- Slot/reel probabilities and deterministic test cases.
-- Unit data validation, merge rules, and progression calculations.
-- Save/load serialization and migration tests.
-- Combat calculations, targeting, cooldowns, and status effects.
+A manual/push GitHub Actions workflow named **Android drag QA APK** exports a debug APK using the committed Android preset and uploads it as the `Slotbound-Drag-QA` artifact. It is a temporary input QA build, not a playable replacement for the legacy game.
 
 ## What still needs a device or graphical test
 
-- Actual visual parity, scaling, animation appearance, and font rendering.
-- Touch hitboxes, drag/drop feel, multi-touch, and Android back behavior.
-- Audio playback/mixing and device-specific performance.
-- Final Android export/install and lifecycle behavior.
+- Visual parity, scaling, animation appearance, and font rendering.
+- Native touch hitboxes, drag/drop feel, and cancellation when the app loses focus.
+- Android back behavior, audio, and device-specific performance.
+- APK installation and Android lifecycle behavior.
 
-Every gameplay system added to the rewrite should include headless tests for
-its rules before visual/device integration. Keep tests deterministic by
-injecting a seeded random-number generator rather than depending on global
-random state.
+A device test is required before declaring touch handling stable. The current QA screen only tests drag delivery/cleanup; it does not validate merge results.
