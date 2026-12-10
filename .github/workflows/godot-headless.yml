@@ -47,3 +47,6 @@ jobs:
 
       - name: Run headless smoke test
         run: godot --headless --path godot --script res://tests/headless_smoke_test.gd
+
+      - name: Run unit drag regression test
+        run: godot --headless --path godot --script res://tests/unit_drag_controller_test.gd
