@@ -31,31 +31,31 @@ func _run() -> void:
 		quit(1)
 		return
 
-	if instance.current_screen != "main":
+	if instance.get("current_screen") != "main":
 		push_error("Initial screen state should be main.")
 		instance.queue_free()
 		quit(1)
 		return
 
-	instance.get_node("Screen/PlayButton").pressed.emit()
+	instance.get_node("Screen/PlayButton").emit_signal("pressed")
 	await process_frame
-	if instance.current_screen != "machine_select" or instance.get_node_or_null("Screen/MachineNudgeButton") == null:
+	if instance.get("current_screen") != "machine_select" or instance.get_node_or_null("Screen/MachineNudgeButton") == null:
 		push_error("Play did not open machine selection.")
 		instance.queue_free()
 		quit(1)
 		return
 
-	instance.get_node("Screen/MachineNudgeButton").pressed.emit()
+	instance.get_node("Screen/MachineNudgeButton").emit_signal("pressed")
 	await process_frame
-	if instance.current_screen != "mode_select" or instance.get_node_or_null("Screen/CampaignButton") == null:
+	if instance.get("current_screen") != "mode_select" or instance.get_node_or_null("Screen/CampaignButton") == null:
 		push_error("Machine selection did not open mode selection.")
 		instance.queue_free()
 		quit(1)
 		return
 
-	instance.get_node("Screen/CampaignButton").pressed.emit()
+	instance.get_node("Screen/CampaignButton").emit_signal("pressed")
 	await process_frame
-	if instance.current_screen != "mode_selected" or not instance.get_node("Screen/Status").text.contains("CAMPAIGN selected"):
+	if instance.get("current_screen") != "mode_selected" or not str(instance.get_node("Screen/Status").get("text")).contains("CAMPAIGN selected"):
 		push_error("Campaign selection did not update the status.")
 		instance.queue_free()
 		quit(1)
