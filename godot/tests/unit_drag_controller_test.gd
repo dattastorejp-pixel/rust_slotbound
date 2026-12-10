@@ -23,7 +23,7 @@ func _run() -> void:
 	controller.drag_finished.connect(func(source: String, target: String): finished.append([source, target]))
 	controller.drag_cancelled.connect(func(source: String): cancelled.append(source))
 
-	# A second begin while dragging must not replace the active source.
+	# Mobile accepts native touch events and ignores synthetic mouse events.\n\tvar touch := InputEventScreenTouch.new()\n\tvar mouse := InputEventMouseButton.new()\n\tif not controller_script.accepts_pointer_event(touch, true) or controller_script.accepts_pointer_event(mouse, true):\n\t\tpush_error("Mobile pointer filtering would double-dispatch touch as mouse.")\n\t\tquit(1)\n\t\treturn\n\tif not controller_script.accepts_pointer_event(mouse, false) or controller_script.accepts_pointer_event(touch, false):\n\t\tpush_error("Desktop pointer filtering accepted the wrong input stream.")\n\t\tquit(1)\n\t\treturn\n\n\t# A second begin while dragging must not replace the active source.
 	if not controller.begin_drag("unit_a", 101) or controller.begin_drag("unit_b", 102):
 		push_error("Drag start exclusivity failed.")
 		quit(1)
